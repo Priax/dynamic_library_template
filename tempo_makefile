@@ -1,0 +1,62 @@
+EXEC = test_so
+
+LIB = -lconfig++ -lsfml-graphics -lsfml-window -lsfml-system -lsfml-audio
+
+UNIT_TEST =		tests/unit_tests
+
+SRC = 	src/main.cpp 				\
+
+GCC_PARAM = -W -Wall -Wextra -g3
+
+LAST_FLAG = -ansi -pedantic -Werror
+
+FLAG_VAL = --tool=memcheck --leak-check=yes --show-reachable=yes
+
+FLAG_VAL2 = --leak-check=full --show-leak-kinds=all -s
+
+all:	$(EXEC)
+
+$(EXEC): $(SRC)
+	g++ $(GCC_PARAM) -o $@ $^
+
+spe: $(SRC)
+	g++ $(GCC_PARAM) $(LAST_FLAG) -o $(EXEC) $^
+
+clean:
+	rm -f $(EXEC)
+
+fclean: clean
+	@find . -type f \( -name "*~" -o \( -name "*#" -a -name "#*" \) \) -delete
+	@find . -type f \( -name "#*#" -o -name "*~" \) -delete
+	@find . -type f \( -name "*.gcno" -o -name "*.gcda" \) -delete
+	@find . -type f \( -name "*.o" -o -name "vgcore.*" \) -delete
+	rm -f coding-style-reports.log
+
+tests_run:
+	@g++ $(TEST_SRC) -o $(UNIT_TEST) $(GCC_PARAMS) -lcriterion -std=c++17
+	@./$(UNIT_TEST)
+
+style: fclean
+	coding-style . .
+	cat coding-style-reports.log
+
+exec:  $(EXEC)
+	clear
+	@./$(EXEC)
+
+valgrind: all
+	valgrind $(FLAG_VAL) $(FLAG_VAL2) ./$(EXEC)
+
+push:
+	@echo "Usage: make push -m \"message\""
+	@exit 1
+
+push-%:
+	@(find . -type f -name "#.#" -delete -o -name "*~" -delete)
+	@(git add .)
+	@(git commit -m "$*")
+	@(git push)
+
+re:	fclean all
+
+.PHONY: clean fclean spe style valgrind re
